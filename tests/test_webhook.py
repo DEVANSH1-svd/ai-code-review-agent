@@ -18,7 +18,7 @@ SECRET = "test-secret"
 def calls(monkeypatch):
     recorded = []
 
-    async def fake_process(repo, number, sha, token):
+    async def fake_process(repo, number, sha, token, base_sha):
         recorded.append((repo, number))
 
     monkeypatch.setattr(main, "process_pull_request", fake_process)

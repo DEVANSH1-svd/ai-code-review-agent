@@ -1,3 +1,4 @@
+import asyncio
 import hmac
 import logging
 import uuid
@@ -5,10 +6,14 @@ from functools import lru_cache
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.security import APIKeyHeader
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai import (
+    ChatGoogleGenerativeAI,
+    GoogleGenerativeAIEmbeddings,
+)
 from langgraph.types import Command
 from pydantic import BaseModel, ValidationError
 
+from app import rag
 from app.config import Settings, get_settings
 from app.github_client import fetch_pr_files, post_review
 from app.review import build_graph
@@ -32,6 +37,7 @@ class Head(BaseModel):
 
 class PullRequest(BaseModel):
     head: Head
+    base: Head | None = None
 
 
 class PullRequestEvent(BaseModel):
@@ -59,11 +65,41 @@ def get_graph():
     return build_graph(llm, post)
 
 
-async def process_pull_request(repo: str, number: int, sha: str, token: str) -> None:
+async def add_context(repo: str, sha: str, token: str, files: list[dict]) -> None:
+    """Attach related repository code to each changed file."""
+    settings = get_settings()
+    password = settings.postgres_password.get_secret_value()
+    dsn = f"host=127.0.0.1 port=5433 dbname=review_agent user=agent password={password}"
+    embedder = GoogleGenerativeAIEmbeddings(
+        model="gemini-embedding-001",
+        api_key=settings.google_api_key.get_secret_value(),
+    )
+    if not await asyncio.to_thread(rag.is_indexed, dsn, repo, sha):
+        chunks = await rag.fetch_chunks(repo, sha, token)
+        if not chunks:
+            return
+        vectors = await embedder.aembed_documents([c for _, c in chunks])
+        await asyncio.to_thread(rag.save, dsn, repo, sha, chunks, vectors)
+        log.info("Indexed %d code chunk(s)", len(chunks))
+    for f in [f for f in files if "patch" in f][:10]:
+        vector = await embedder.aembed_query(f["patch"][:3000])
+        found = await asyncio.to_thread(rag.search, dsn, repo, sha, vector, f["filename"])
+        f["context"] = "\n\n".join(found)
+        log.info("Added %d related chunk(s) for %r", len(found), f["filename"])
+
+
+async def process_pull_request(
+    repo: str, number: int, sha: str, token: str, base_sha: str | None = None
+) -> None:
     review_id = str(uuid.uuid4())
     try:
         files = await fetch_pr_files(repo, number, token)
         log.info("PR #%d: reviewing %d changed file(s)", number, len(files))
+        if base_sha:
+            try:
+                await add_context(repo, base_sha, token, files)
+            except Exception:  # review still works without extra context
+                log.exception("RAG failed; reviewing without context")
         result = await get_graph().ainvoke(
             {"repo": repo, "number": number, "sha": sha, "files": files},
             {"configurable": {"thread_id": review_id}},
@@ -137,5 +173,6 @@ async def webhook(
         event.number,
         event.pull_request.head.sha,
         settings.github_token.get_secret_value(),
+        event.pull_request.base.sha if event.pull_request.base else None,
     )
     return {"status": "accepted"}

@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     google_api_key: SecretStr = SecretStr("")
     llm_model: str = "gemini-3.5-flash-lite"
     admin_token: SecretStr = SecretStr("")
+    postgres_password: SecretStr = SecretStr("")
 
 
 @lru_cache
