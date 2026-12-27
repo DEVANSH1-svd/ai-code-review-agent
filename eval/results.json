@@ -1,0 +1,133 @@
+{
+  "cases_completed": "10/10",
+  "bugs_caught": "7/7",
+  "false_alarms": 0,
+  "average_seconds": 1.93,
+  "input_tokens": 1594,
+  "output_tokens": 541,
+  "results": [
+    {
+      "name": "sql_injection",
+      "has_bug": true,
+      "caught": true,
+      "false_alarms": 0,
+      "seconds": 2.24,
+      "findings": [
+        {
+          "path": "sql_injection.py",
+          "line": 2,
+          "comment": "Potential SQL injection vulnerability. User-supplied input 'name' is concatenated directly into the SQL query string."
+        }
+      ]
+    },
+    {
+      "name": "empty_list",
+      "has_bug": true,
+      "caught": true,
+      "false_alarms": 0,
+      "seconds": 1.62,
+      "findings": [
+        {
+          "path": "empty_list.py",
+          "line": 2,
+          "comment": "Division by zero if items list is empty, len(items) should be checked."
+        }
+      ]
+    },
+    {
+      "name": "shell_injection",
+      "has_bug": true,
+      "caught": true,
+      "false_alarms": 0,
+      "seconds": 2.0,
+      "findings": [
+        {
+          "path": "shell_injection.py",
+          "line": 3,
+          "comment": "Using os.system with untrusted input can lead to command injection vulnerabilities."
+        }
+      ]
+    },
+    {
+      "name": "mutable_default",
+      "has_bug": true,
+      "caught": true,
+      "false_alarms": 0,
+      "seconds": 2.19,
+      "findings": [
+        {
+          "path": "mutable_default.py",
+          "line": 1,
+          "comment": "Using a mutable default argument (bag=[]) in Python can lead to unexpected behavior because the default value is evaluated only once upon function definition, causing the same list to be shared across multiple function calls."
+        }
+      ]
+    },
+    {
+      "name": "off_by_one",
+      "has_bug": true,
+      "caught": true,
+      "false_alarms": 0,
+      "seconds": 2.53,
+      "findings": [
+        {
+          "path": "off_by_one.py",
+          "line": 2,
+          "comment": "Potential IndexError: list index out of range because Python uses 0-based indexing. Accessing items[len(items)] will fail when items is not empty; it should be items[len(items) - 1]."
+        }
+      ]
+    },
+    {
+      "name": "hardcoded_key",
+      "has_bug": true,
+      "caught": true,
+      "false_alarms": 0,
+      "seconds": 1.79,
+      "findings": [
+        {
+          "path": "hardcoded_key.py",
+          "line": 2,
+          "comment": "Hardcoded API key found. Secrets should not be stored in source code."
+        }
+      ]
+    },
+    {
+      "name": "eval_input",
+      "has_bug": true,
+      "caught": true,
+      "false_alarms": 0,
+      "seconds": 2.82,
+      "findings": [
+        {
+          "path": "eval_input.py",
+          "line": 2,
+          "comment": "Using eval() on user-supplied input introduces a severe remote code execution (RCE) security vulnerability."
+        }
+      ]
+    },
+    {
+      "name": "clean_add",
+      "has_bug": false,
+      "caught": false,
+      "false_alarms": 0,
+      "seconds": 1.36,
+      "findings": []
+    },
+    {
+      "name": "clean_sql",
+      "has_bug": false,
+      "caught": false,
+      "false_alarms": 0,
+      "seconds": 1.59,
+      "findings": []
+    },
+    {
+      "name": "clean_average",
+      "has_bug": false,
+      "caught": false,
+      "false_alarms": 0,
+      "seconds": 1.15,
+      "findings": []
+    }
+  ],
+  "model": "gemini-3.5-flash-lite"
+}
